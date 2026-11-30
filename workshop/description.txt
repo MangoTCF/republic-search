@@ -1,0 +1,20 @@
+Press Ctrl+F in a republic to find buildings and vehicles. Search by any part of their name, model or type. Use Buildings and Vehicles to narrow the results.
+
+Click a result or press Enter to center the camera on it. Use Up and Down to select a row, Page Up and Page Down to move between pages, and Esc to close.
+
+Requires the 64-bit Steam game 1.2.0.9, TesmioLoader 0.4.6 and Panel Foundry 0.4.4. Subscribe to the dependencies, open TesmioLauncher and enable the plugins.
+
+[url=https://github.com/MangoTCF/republic-search]Source code on GitHub[/url]
+[url=https://steamcommunity.com/sharedfiles/filedetails/?id=3848398706]Panel Foundry[/url]
+[url=https://steamcommunity.com/sharedfiles/filedetails/?id=3773169177]TesmioLoader[/url]
+
+[h2]Описание на русском[/h2]
+Нажмите Ctrl+F в открытой республике, чтобы найти здание или транспорт. Введите часть названия, модели или типа. Вкладки «Здания» и «Транспорт» сужают поиск.
+
+Щёлкните по результату или нажмите Enter, чтобы переместить камеру. Стрелки вверх и вниз выбирают строку, Page Up и Page Down листают результаты, Esc закрывает поиск.
+
+Нужны 64-битная Steam-версия игры 1.2.0.9, TesmioLoader 0.4.6 и Panel Foundry 0.4.4. Подпишитесь на зависимости, запустите TesmioLauncher и включите плагины.
+
+[url=https://github.com/MangoTCF/republic-search]Исходный код на GitHub[/url]
+[url=https://steamcommunity.com/sharedfiles/filedetails/?id=3848398706]Panel Foundry[/url]
+[url=https://steamcommunity.com/sharedfiles/filedetails/?id=3773169177]TesmioLoader[/url]

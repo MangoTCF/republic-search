@@ -59,6 +59,9 @@ def extract(game):
         "48 8d 99 ?? ?? ?? ?? 49 63 f0 48 8b f9 74 ?? 48 81 c2 ?? ?? ?? ??",
         values["vehicle_name"])
     member("name_buffer", scratch, "lea", x.X86_REG_RCX)
+    locate("vehicle display name return",
+        "48 8b 74 24 38 48 8b c3 48 8b 5c 24 30 48 83 c4 20 5f c3",
+        values["vehicle_name"])
     vehicle_fields = locate("vehicle model definition",
         "48 8b 82 ?? ?? ?? ?? 48 8d 0d ?? ?? ?? ?? 48 85 c0 74 ?? 8b 90 ?? ?? ?? ?? eb ?? ba",
         values["vehicle_name"])

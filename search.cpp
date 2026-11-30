@@ -2,8 +2,10 @@
 #include "gui/menu_style.h"
 #include "gui/ui_locale.h"
 #include "gui/profile_check.h"
+#include "engine/c3d_abi.h"
 #include "vendor/tesmio_api.h"
 #include "search_profile.h"
+#include "game_abi.h"
 #include "match.h"
 
 extern "C" {
@@ -112,8 +114,7 @@ unsigned micros(long long from)
 
 const wchar_t* gameString(int id)
 {
-    using GetString = const wchar_t*(*)(void*, int);
-    return id >= 0 ? field<GetString>(host->exeBase, profile::get_string_rva)(
+    return id >= 0 ? field<wrsr::c3d::LanguageGetString>(host->exeBase, profile::get_string_rva)(
         host->exeBase + profile::language_rva, id) : nullptr;
 }
 
@@ -171,8 +172,6 @@ Object definitionOf(Object object, Kind kind)
 
 void indexList(void* game, List list, Kind kind, unsigned length)
 {
-    using BuildingName = void(*)(void*, Object, int, bool, bool);
-    using VehicleName = const wchar_t*(*)(void*, Object, int);
     for (unsigned i = 0; i < length; ++i) {
         Object object = list.begin[i];
         if (!object) continue;
@@ -182,15 +181,19 @@ void indexList(void* game, List list, Kind kind, unsigned length)
         entry.definition = definition;
         entry.slot = i;
         entry.kind = kind;
-        if (kind == Kind::Building)
-            native<BuildingName>(found::building_name)(game, object, 256, true, false);
-        else
-            native<VehicleName>(found::vehicle_name)(game, object, 256);
-        const auto* name = reinterpret_cast<const wchar_t*>(static_cast<Object>(game) + found::name_buffer);
+        const wchar_t* name;
+        if (kind == Kind::Building) {
+            native<found::BuildingDisplayName>(found::building_name)(game, object, 256, true, false);
+            name = reinterpret_cast<const wchar_t*>(static_cast<Object>(game) + found::name_buffer);
+        } else {
+            name = native<found::VehicleDisplayName>(found::vehicle_name)(game, object, 256);
+        }
+        const bool hasName = name && *name;
+        if (hasName) copy(entry.name, name);
         const wchar_t* model = definition ? gameString(field<int>(definition,
             kind == Kind::Building ? found::building_model : found::vehicle_model)) : nullptr;
         entry.category = category(definition, kind);
-        copy(entry.name, name && *name ? name : model && *model ? model : entry.category);
+        if (!hasName) copy(entry.name, model && *model ? model : entry.category);
         copy(entry.model, model && *model ? model : entry.category);
         fold(entry.foldedName, entry.name);
         fold(entry.foldedModel, entry.model);
@@ -298,8 +301,8 @@ bool focus(void* game, const Entry& entry)
     // Ordinary buildings need a type definition. Infrastructure under construction
     // uses the alternative route in the stock camera helper.
     if (entry.kind == Kind::Building && !entry.definition && !field<Object>(entry.object, 0x5d0)) return false;
-    native<void(*)(void*, Object, unsigned)>(found::focus)(game, entry.object,
-        entry.kind == Kind::Building ? 0 : 1);
+    native<found::FocusObject>(found::focus)(game, entry.object,
+        entry.kind == Kind::Building ? found::FocusKind::Building : found::FocusKind::Vehicle);
     host->log("republic search  centered on %s in slot %u",
         entry.kind == Kind::Building ? "building" : "vehicle", entry.slot);
     return true;
