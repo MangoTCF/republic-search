@@ -1,0 +1,8 @@
+LIBRARY kernel32.dll
+EXPORTS
+    GetProcessHeap
+    GetTickCount64
+    HeapAlloc
+    HeapFree
+    QueryPerformanceCounter
+    QueryPerformanceFrequency

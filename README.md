@@ -1,0 +1,17 @@
+# Republic Search
+
+Press **Ctrl+F** in a republic to search its buildings and vehicles. Type any part of a name, stock model, or building type. Searching for `const` finds a construction office called **Party's best builders**. Use **Buildings** or **Vehicles** to narrow the results.
+
+Click a result or press **Enter** to center the camera on it. Use **Up** and **Down** to select a row, **Page Up** and **Page Down** for more results, and **Esc** to close.
+
+The index copies names from the live map when the search opens. It refreshes when the object lists change and periodically while open to pick up renames. Typing searches the cached, case-folded names, with exact names and name prefixes ahead of type matches. The game owns camera movement and supplies the canvas, parchment and fonts.
+
+## Build and install
+
+Requires the 64-bit Steam game **1.2.0.9**, TesmioLoader **0.4.6**, and Panel Foundry **0.4.4**. Build with Python 3, pefile, Capstone, Clang, and LLVM.
+
+```sh
+PANEL_FOUNDRY_DIR=/path/to/panel-foundry ./build.sh /path/to/SovietRepublic
+```
+
+Copy `build/republic_search.dll` and Panel Foundry's `build/wrsr_gui.dll` into the game's `tesmioloader/plugins/` directory. Enable Republic Search in TesmioLauncher, then launch the game.
