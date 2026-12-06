@@ -1,4 +1,5 @@
 #include "gui/world_canvas.h"
+#include "vendor/republic_ui_api.h"
 #include "gui/menu_style.h"
 #include "gui/ui_locale.h"
 #include "gui/profile_check.h"
@@ -18,6 +19,8 @@ __declspec(dllimport) int QueryPerformanceCounter(long long*);
 __declspec(dllimport) int QueryPerformanceFrequency(long long*);
 __declspec(dllimport) unsigned long CharLowerBuffW(wchar_t*, unsigned long);
 }
+
+extern "C" __declspec(dllimport) short __stdcall GetAsyncKeyState(int);
 
 namespace {
 using Object = unsigned char*;
@@ -308,8 +311,171 @@ bool focus(void* game, const Entry& entry)
     return true;
 }
 
+const WrsrRepublicUiApi* republicUi = nullptr;
+bool repOpen = false;
+bool repJustOpened = false;
+bool repPrevF = false;
+char repQueryUtf8[256]{};
+
+void w2u8(const wchar_t* src, char* out, unsigned outSize)
+{
+    unsigned o = 0;
+    if (!out || !outSize) return;
+    if (src) {
+        for (unsigned i = 0; src[i]; ++i) {
+            const unsigned cp = static_cast<unsigned short>(src[i]);
+            if (cp < 0x80u) {
+                if (o + 1 >= outSize) break;
+                out[o++] = static_cast<char>(cp);
+            } else if (cp < 0x800u) {
+                if (o + 2 >= outSize) break;
+                out[o++] = static_cast<char>(0xc0u | (cp >> 6));
+                out[o++] = static_cast<char>(0x80u | (cp & 0x3fu));
+            } else {
+                if (o + 3 >= outSize) break;
+                out[o++] = static_cast<char>(0xe0u | (cp >> 12));
+                out[o++] = static_cast<char>(0x80u | ((cp >> 6) & 0x3fu));
+                out[o++] = static_cast<char>(0x80u | (cp & 0x3fu));
+            }
+        }
+    }
+    out[o] = '\0';
+}
+
+unsigned u82w(const char* src, wchar_t* out, unsigned outSize)
+{
+    unsigned o = 0;
+    if (!out || !outSize) return 0;
+    const auto* p = reinterpret_cast<const unsigned char*>(src);
+    while (p && *p && o + 1 < outSize) {
+        unsigned cp = 0;
+        if (*p < 0x80u) { cp = *p++; }
+        else if ((*p & 0xe0u) == 0xc0u && p[1]) { cp = ((*p & 0x1fu) << 6) | (p[1] & 0x3fu); p += 2; }
+        else if ((*p & 0xf0u) == 0xe0u && p[1] && p[2]) { cp = ((*p & 0x0fu) << 12) | ((p[1] & 0x3fu) << 6) | (p[2] & 0x3fu); p += 3; }
+        else { ++p; continue; }
+        out[o++] = static_cast<wchar_t>(cp);
+    }
+    out[o] = 0;
+    return o;
+}
+
+void appendS(char* out, unsigned& o, unsigned cap, const char* s)
+{
+    while (s && *s && o + 1 < cap) out[o++] = *s++;
+    out[o] = '\0';
+}
+
+void appendU(char* out, unsigned& o, unsigned cap, unsigned v)
+{
+    char rev[16];
+    unsigned n = 0;
+    do { rev[n++] = static_cast<char>('0' + (v % 10)); v /= 10; } while (v && n < sizeof(rev));
+    while (n && o + 1 < cap) out[o++] = rev[--n];
+    out[o] = '\0';
+}
+
+int republicIsOpen(void*)
+{
+    const bool ctrl = (GetAsyncKeyState(0x11) & 0x8000) != 0;
+    const bool fDown = (GetAsyncKeyState('F') & 0x8000) != 0;
+    if (ctrl && fDown && !repPrevF) {
+        repOpen = !repOpen;
+        if (repOpen) {
+            repJustOpened = true;
+            repQueryUtf8[0] = '\0';
+            queryLength = 0;
+            query[0] = 0;
+            filter = Filter::All;
+            indexReady = rebuild(host->exeBase + 0xa1ef20u);
+            searchIndex();
+        }
+    }
+    repPrevF = fDown;
+    return repOpen ? 1 : 0;
+}
+
+void republicDraw(void*, const WrsrRepublicUiFrame* f, int* openFlag)
+{
+    if (!f || !WRSR_REPUBLIC_UI_HAS(f, inputText)) return;
+    if (f->isEscapePressed()) {
+        repOpen = false;
+        if (openFlag) *openFlag = 0;
+        return;
+    }
+    const bool ru = (locale && locale->isRussian()) ||
+                    (WRSR_REPUBLIC_UI_HAS(republicUi, isRussianLocale) && republicUi->isRussianLocale());
+    if (repJustOpened) {
+        f->setKeyboardFocusHere();
+        repJustOpened = false;
+    }
+    int enterPressed = 0;
+    if (f->inputText(ru ? "Поиск" : "Search", repQueryUtf8, sizeof(repQueryUtf8), &enterPressed)) {
+        queryLength = u82w(repQueryUtf8, query, static_cast<unsigned>(sizeof(query) / sizeof(*query)));
+        searchIndex();
+    }
+    const auto filterBtn = [&](const char* label, Filter target) {
+        if (f->smallButton(label)) {
+            filter = target;
+            searchIndex();
+        }
+    };
+    filterBtn(ru ? "Все" : "All", Filter::All);
+    f->sameLine();
+    filterBtn(ru ? "Здания" : "Buildings", Filter::Buildings);
+    f->sameLine();
+    filterBtn(ru ? "Транспорт" : "Vehicles", Filter::Vehicles);
+    f->sameLine();
+    char countBuf[64];
+    countBuf[0] = '\0';
+    unsigned co = 0;
+    appendS(countBuf, co, sizeof(countBuf), ru ? "Найдено: " : "Results: ");
+    appendU(countBuf, co, sizeof(countBuf), matches);
+    f->textDisabled(countBuf);
+    f->separator();
+
+    void* game = host->exeBase + 0xa1ef20u;
+    if (enterPressed && matches > 0) {
+        if (focus(game, entries[results[0]])) {
+            repOpen = false;
+            if (openFlag) *openFlag = 0;
+            return;
+        }
+    }
+    if (f->beginChild("search_results", 0.f, 340.f, 1)) {
+        const unsigned limit = matches < 250 ? matches : 250;
+        for (unsigned i = 0; i < limit; ++i) {
+            const auto& entry = entries[results[i]];
+            char nameUtf8[192], modelUtf8[192], rowBuf[420];
+            nameUtf8[0] = modelUtf8[0] = rowBuf[0] = '\0';
+            w2u8(entry.name, nameUtf8, sizeof(nameUtf8));
+            w2u8(entry.model, modelUtf8, sizeof(modelUtf8));
+            unsigned ro = 0;
+            appendS(rowBuf, ro, sizeof(rowBuf), nameUtf8);
+            if (modelUtf8[0]) {
+                appendS(rowBuf, ro, sizeof(rowBuf), "  [");
+                appendS(rowBuf, ro, sizeof(rowBuf), modelUtf8);
+                appendS(rowBuf, ro, sizeof(rowBuf), "]");
+            }
+            f->pushId(static_cast<int>(i));
+            if (f->selectable(rowBuf, 0)) {
+                focus(game, entry);
+                repOpen = false;
+                if (openFlag) *openFlag = 0;
+            }
+            f->popId();
+        }
+        if (matches > limit) f->textDisabled(ru ? "Уточните запрос..." : "Refine search to see more...");
+    }
+    f->endChild();
+    if (openFlag && !*openFlag) repOpen = false;
+}
+
 unsigned update(void*, void* game, const WrsrGuiWorldFrame* world)
 {
+    if (WRSR_REPUBLIC_UI_HAS(republicUi, isActive) && republicUi->isActive()) {
+        open = false;
+        return 0;
+    }
     constexpr unsigned consume = WRSR_GUI_WORLD_CONSUME_CLICK | WRSR_GUI_WORLD_CONSUME_KEYS;
     const auto& frame = world->canvas;
     const bool ctrl = world->keyDown(0x1d) || world->keyDown(0x9d);
@@ -519,11 +685,27 @@ extern "C" __declspec(dllexport) int TsmPluginStart()
     locale = static_cast<const WrsrGuiLocaleApi*>(
         host->consume(WRSR_GUI_LOCALE_SERVICE, WRSR_GUI_LOCALE_VERSION));
     if (locale && locale->size < sizeof(*locale)) locale = nullptr;
-    if (!world || world->size < sizeof(*world) || !world->add ||
-        !style || style->size < sizeof(*style) || !style->draw || !style->heading) {
-        host->log("republic search  requires the Panel Foundry world canvas service");
+    republicUi = static_cast<const WrsrRepublicUiApi*>(
+        host->consume(WRSR_REPUBLIC_UI_SERVICE, WRSR_REPUBLIC_UI_VERSION));
+
+    QueryPerformanceFrequency(&ticksPerSecond);
+    bool registeredRepublic = false;
+    if (WRSR_REPUBLIC_UI_HAS(republicUi, addOverlay)) {
+        static constexpr WrsrRepublicUiOverlay overlay{
+            sizeof(WrsrRepublicUiOverlay), "republic_search.overlay", "Republic Search (Ctrl+F)",
+            540.f, 440.f, nullptr, republicIsOpen, republicDraw,
+        };
+        registeredRepublic = republicUi->addOverlay(&overlay) != 0;
+        if (registeredRepublic) host->log("republic search  registered native overlay with Republic UI");
+    }
+    bool registeredFoundry = false;
+    if (world && world->size >= sizeof(*world) && world->add &&
+        style && style->size >= sizeof(*style) && style->draw && style->heading) {
+        registeredFoundry = world->add(nullptr, update, draw) != 0;
+    }
+    if (!registeredRepublic && !registeredFoundry) {
+        host->log("republic search  requires Republic UI or Panel Foundry world canvas service");
         return 1;
     }
-    QueryPerformanceFrequency(&ticksPerSecond);
-    return world->add(nullptr, update, draw) ? 0 : 1;
+    return 0;
 }
