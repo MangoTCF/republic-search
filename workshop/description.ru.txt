@@ -7,3 +7,4 @@
 [url=https://github.com/MangoTCF/republic-search]Исходный код на GitHub[/url]
 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3848398706]Panel Foundry[/url]
 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3773169177]TesmioLoader[/url]
+Работает с Panel Foundry и [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3851990205]Republic UI[/url] (открывает окно поиска Ctrl+F в Republic UI).

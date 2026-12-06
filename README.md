@@ -12,7 +12,7 @@ The index copies names from the live map when the search opens. It refreshes whe
 
 Requires the 64-bit Steam game **1.2.0.9**, TesmioLoader **0.4.6**, and Panel Foundry **0.4.4**. Build with Python 3, pefile, Capstone, Clang, and LLVM.
 
-Subscribe to the mod and its dependencies, then enable them in TesmioLauncher. [Republic Search](https://steamcommunity.com/sharedfiles/filedetails/?id=3848820609) · [Panel Foundry](https://steamcommunity.com/sharedfiles/filedetails/?id=3848398706) · [TesmioLoader](https://steamcommunity.com/sharedfiles/filedetails/?id=3773169177)
+Subscribe to the mod and its dependencies, then enable them in TesmioLauncher. When [Republic UI](https://steamcommunity.com/sharedfiles/filedetails/?id=3851990205) is active, Republic Search draws as a native Republic UI overlay window. [Republic Search](https://steamcommunity.com/sharedfiles/filedetails/?id=3848820609) · [Republic UI](https://steamcommunity.com/sharedfiles/filedetails/?id=3851990205) · [Panel Foundry](https://steamcommunity.com/sharedfiles/filedetails/?id=3848398706) · [TesmioLoader](https://steamcommunity.com/sharedfiles/filedetails/?id=3773169177)
 
 Put a Panel Foundry checkout containing `engine/c3d_abi.h` next to Republic Search or set `PANEL_FOUNDRY_DIR` to that checkout.
 

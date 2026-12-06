@@ -7,6 +7,7 @@ Requires the 64-bit Steam game 1.2.0.9, TesmioLoader 0.4.6 and Panel Foundry 0.4
 [url=https://github.com/MangoTCF/republic-search]Source code on GitHub[/url]
 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3848398706]Panel Foundry[/url]
 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3773169177]TesmioLoader[/url]
+Works with both Panel Foundry and [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3851990205]Republic UI[/url] (draws a native Ctrl+F overlay window in Republic UI).
 
 [h2]Описание на русском[/h2]
 Нажмите Ctrl+F в открытой республике, чтобы найти здание или транспорт. Введите часть названия, модели или типа. Вкладки «Здания» и «Транспорт» сужают поиск.
@@ -18,3 +19,4 @@ Requires the 64-bit Steam game 1.2.0.9, TesmioLoader 0.4.6 and Panel Foundry 0.4
 [url=https://github.com/MangoTCF/republic-search]Исходный код на GitHub[/url]
 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3848398706]Panel Foundry[/url]
 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3773169177]TesmioLoader[/url]
+Работает с Panel Foundry и [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3851990205]Republic UI[/url] (открывает окно поиска Ctrl+F в Republic UI).
